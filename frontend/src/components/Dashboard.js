@@ -6,7 +6,6 @@ import {
   Typography,
   Grid,
   Box,
-  TextField,
   Button,
   Table,
   TableBody,
@@ -17,40 +16,45 @@ import {
   Paper,
   Avatar,
   Chip,
-  ToggleButton,
-  ToggleButtonGroup,
 } from "@mui/material";
 import { Edit as EditIcon, Add as AddIcon } from "@mui/icons-material";
+import SearchFilter from "./SearchFilter";
 
 function Dashboard() {
   const [students, setStudents] = useState([]);
-  const [filter, setFilter] = useState("all");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [minLPA, setMinLPA] = useState("");
-  const [maxLPA, setMaxLPA] = useState("");
   const [user, setUser] = useState(null);
-  const [studentLimit, setStudentLimit] = useState(56);
+  const [filters, setFilters] = useState({
+    search: "",
+    status: "",
+    branch: "",
+    year: "",
+    company: "",
+    minLPA: "",
+    maxLPA: "",
+  });
 
   useEffect(() => {
     const userData = localStorage.getItem("user");
     if (userData) {
       setUser(JSON.parse(userData));
     }
-    loadStudents(filter, searchTerm, minLPA, maxLPA, studentLimit);
-  }, [filter, searchTerm, minLPA, maxLPA]);
+    loadStudents(filters);
+  }, []);
 
-  const loadStudents = async (filter, search = "", minLPA = "", maxLPA = "", limit = null) => {
+  const loadStudents = async (filterObj) => {
     try {
       const token = localStorage.getItem("authToken");
       let url = "/api/students/all";
       const params = new URLSearchParams();
 
-      if (filter === "placed") params.append("placed", "true");
-      else if (filter === "non-placed") params.append("placed", "false");
-      if (search) params.append("search", search);
-      if (minLPA) params.append("minLPA", minLPA);
-      if (maxLPA) params.append("maxLPA", maxLPA);
-      if (limit) params.append("limit", limit);
+      if (filterObj.search) params.append("search", filterObj.search);
+      if (filterObj.status === "placed") params.append("placed", "true");
+      else if (filterObj.status === "non-placed") params.append("placed", "false");
+      if (filterObj.branch) params.append("branch", filterObj.branch);
+      if (filterObj.year) params.append("year", filterObj.year);
+      if (filterObj.company) params.append("company", filterObj.company);
+      if (filterObj.minLPA) params.append("minLPA", filterObj.minLPA);
+      if (filterObj.maxLPA) params.append("maxLPA", filterObj.maxLPA);
 
       if (params.toString()) url += `?${params.toString()}`;
 
@@ -66,111 +70,98 @@ function Dashboard() {
       setStudents([]);
     }
   };
-  
-  const handleFilterChange = (event, newFilter) => {
-    if (newFilter !== null) {
-      setFilter(newFilter);
-    }
+
+  const handleFilterChange = (newFilters) => {
+    setFilters(newFilters);
+    loadStudents(newFilters);
   };
 
   return (
-    <Card>
-      <CardContent>
-        <Typography variant="h5" component="div" gutterBottom>
-          Placement Dashboard
-        </Typography>
+    <Box sx={{ padding: 2 }}>
+      {/* Search Filter Component */}
+      <SearchFilter onFilterChange={handleFilterChange} />
 
-        {/* Filter and Search Controls */}
-        <Box sx={{ mb: 4, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-          <TextField
-            label="Search by name, company, or branch"
-            variant="outlined"
-            size="small"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            sx={{ flexGrow: 1, minWidth: '200px' }}
-          />
-          <TextField
-            label="Min LPA"
-            type="number"
-            variant="outlined"
-            size="small"
-            value={minLPA}
-            onChange={(e) => setMinLPA(e.target.value)}
-            sx={{ width: '120px' }}
-          />
-          <TextField
-            label="Max LPA"
-            type="number"
-            variant="outlined"
-            size="small"
-            value={maxLPA}
-            onChange={(e) => setMaxLPA(e.target.value)}
-            sx={{ width: '120px' }}
-          />
-          <ToggleButtonGroup
-            color="primary"
-            value={filter}
-            exclusive
-            onChange={handleFilterChange}
-            aria-label="Filter students"
-            size="small"
+      {/* Add Student Button */}
+      {user && (
+        <Box sx={{ mb: 2, display: "flex", justifyContent: "flex-end" }}>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            component={Link}
+            to="/add-student"
+            sx={{
+              background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+              fontWeight: 600,
+              px: 3,
+            }}
           >
-            <ToggleButton value="all">All</ToggleButton>
-            <ToggleButton value="placed">Placed</ToggleButton>
-            <ToggleButton value="non-placed">Not Placed</ToggleButton>
-          </ToggleButtonGroup>
+            Add Student
+          </Button>
         </Box>
+      )}
 
-        {/* Add Student Button */}
-        {user && (
-            <Box sx={{ mb: 2, display: 'flex', justifyContent: 'flex-end' }}>
-                <Button
-                    variant="contained"
-                    startIcon={<AddIcon />}
-                    component={Link}
-                    to="/add-student"
-                >
-                    Add Student
-                </Button>
-            </Box>
-        )}
+      {/* Results Summary */}
+      <Card sx={{ mb: 2 }}>
+        <CardContent>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+            📊 Results: <strong>{students.length}</strong> student{students.length !== 1 ? "s" : ""} found
+          </Typography>
+        </CardContent>
+      </Card>
 
-        {/* Students Table */}
-        <TableContainer component={Paper}>
-          <Table sx={{ minWidth: 650 }} aria-label="simple table">
-            <TableHead>
-              <TableRow>
-                <TableCell>Photo</TableCell>
-                <TableCell>Name</TableCell>
-                <TableCell>Branch</TableCell>
-                <TableCell>Company</TableCell>
-                <TableCell align="right">Package (LPA)</TableCell>
-                <TableCell>Year</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Action</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {students.length > 0 ? students.map((s) => (
-                <TableRow key={s._id}>
+      {/* Students Table */}
+      <TableContainer component={Paper} sx={{ borderRadius: 2, boxShadow: 2 }}>
+        <Table sx={{ minWidth: 650 }} aria-label="students table">
+          <TableHead sx={{ backgroundColor: "#f5f5f5" }}>
+            <TableRow>
+              <TableCell><strong>Photo</strong></TableCell>
+              <TableCell><strong>Name</strong></TableCell>
+              <TableCell><strong>Branch</strong></TableCell>
+              <TableCell><strong>Company</strong></TableCell>
+              <TableCell align="right"><strong>Package (LPA)</strong></TableCell>
+              <TableCell><strong>Year</strong></TableCell>
+              <TableCell><strong>Status</strong></TableCell>
+              <TableCell><strong>Action</strong></TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {students.length > 0 ? (
+              students.map((s) => (
+                <TableRow key={s._id} hover>
                   <TableCell>
-                    <Avatar src={s.image} alt={s.name} variant="rounded" sx={{ borderRadius: 2 }}>
+                    <Avatar
+                      src={s.image}
+                      alt={s.name}
+                      variant="rounded"
+                      sx={{ borderRadius: 1 }}
+                    >
                       {s.name.charAt(0)}
                     </Avatar>
                   </TableCell>
                   <TableCell component="th" scope="row">
-                    <Link to={`/student/${s._id}`}>{s.name}</Link>
+                    <Link
+                      to={`/student/${s._id}`}
+                      style={{
+                        textDecoration: "none",
+                        color: "#667eea",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {s.name}
+                    </Link>
                   </TableCell>
-                  <TableCell>{s.branch}</TableCell>
+                  <TableCell>{s.branch || "-"}</TableCell>
                   <TableCell>{s.company || "-"}</TableCell>
-                  <TableCell align="right">{s.package ? s.package : "-"}</TableCell>
-                  <TableCell>{s.year}</TableCell>
+                  <TableCell align="right">
+                    {s.package ? `₹${s.package} LPA` : "-"}
+                  </TableCell>
+                  <TableCell>{s.year || "-"}</TableCell>
                   <TableCell>
                     <Chip
-                      label={s.placed ? "Placed" : "Not Placed"}
+                      label={s.placed ? "Placed ✓" : "Not Placed"}
                       color={s.placed ? "success" : "default"}
                       size="small"
+                      variant={s.placed ? "filled" : "outlined"}
                     />
                   </TableCell>
                   <TableCell>
@@ -180,24 +171,27 @@ function Dashboard() {
                         size="small"
                         component={Link}
                         to={`/edit-student/${s._id}`}
+                        sx={{ color: "#667eea" }}
                       >
                         Edit
                       </Button>
                     )}
                   </TableCell>
                 </TableRow>
-              )) : (
-                <TableRow>
-                  <TableCell colSpan={8} align="center">
-                    No students found.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </CardContent>
-    </Card>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                  <Typography variant="body2" color="textSecondary">
+                    No students found matching your filters. Try adjusting your search criteria.
+                  </Typography>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Box>
   );
 }
 

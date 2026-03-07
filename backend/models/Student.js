@@ -3,7 +3,10 @@ const mongoose = require("mongoose");
 const studentSchema = new mongoose.Schema({
   name: String,
   branch: String,
-  company: String,
+  company: {
+    type: String,
+    trim: true,
+  },
   package: Number,
   year: Number,
   placed: {
@@ -19,12 +22,7 @@ const studentSchema = new mongoose.Schema({
   twelfthMarks: Number,
   skills: [String],
   projects: [String],
-  placementJourney: [
-    {
-      company: String,
-      status: String, // e.g., 'Interviewing', 'Offered', 'Rejected'
-    },
-  ],
+  placementJourney: [String],
   createdAt: {
     type: Date,
     default: Date.now,

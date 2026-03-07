@@ -1,9 +1,11 @@
 const express = require("express");
 const router = express.Router();
 const Student = require("../models/Student");
+const User = require("../models/User");
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
+const notificationService = require("../services/notificationService");
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(__dirname, "../uploads/resumes");
@@ -134,14 +136,18 @@ router.post("/upload/resume/:id", (req, res, next) => {
 });
 
 /* =======================
-   GET ALL STUDENTS
+   GET ALL STUDENTS (WITH ADVANCED FILTERING)
 ======================= */
 router.get("/all", async (req, res) => {
   try {
-    const filter = {};if (req.query.placed) {
+    const filter = {};
+
+    // Filter by placement status
+    if (req.query.placed) {
       filter.placed = req.query.placed === "true";
     }
 
+    // Search filter (name, company, branch)
     if (req.query.search) {
       const searchTerm = req.query.search;
       filter.$or = [
@@ -151,6 +157,17 @@ router.get("/all", async (req, res) => {
       ];
     }
 
+    // Filter by branch
+    if (req.query.branch) {
+      filter.branch = { $regex: req.query.branch, $options: "i" };
+    }
+
+    // Filter by year
+    if (req.query.year) {
+      filter.year = parseInt(req.query.year, 10);
+    }
+
+    // Filter by package (LPA range)
     if (req.query.minLPA || req.query.maxLPA) {
       filter.package = {};
       if (req.query.minLPA) {
@@ -160,6 +177,12 @@ router.get("/all", async (req, res) => {
         filter.package.$lte = parseFloat(req.query.maxLPA);
       }
     }
+
+    // Filter by company
+    if (req.query.company) {
+      filter.company = { $regex: req.query.company, $options: "i" };
+    }
+
     let query = Student.find(filter).sort({ package: -1 });
 
     if (req.query.limit) {
@@ -168,8 +191,28 @@ router.get("/all", async (req, res) => {
         query = query.limit(limit);
       }
     }
+
     const students = await query;
     res.json(students);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* =======================
+   GET FILTER OPTIONS (BRANCHES, YEARS, COMPANIES)
+======================= */
+router.get("/filter-options/all", async (req, res) => {
+  try {
+    const branches = await Student.distinct("branch");
+    const years = await Student.distinct("year");
+    const placedCompanies = await Student.find({ placed: true, company: { $ne: null, $ne: "" } }).distinct("company");
+
+    res.json({
+      branches: branches.filter(b => b).sort(),
+      years: years.filter(y => y).sort((a, b) => b - a),
+      companies: placedCompanies.sort(),
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -183,7 +226,7 @@ router.post("/add", async (req, res) => {
     const student = new Student({
       name: req.body.name,
       branch: req.body.branch,
-      company: req.body.company,
+      company: req.body.company ? req.body.company.trim() : "",
       package: req.body.package,
       year: req.body.year,
       placed: req.body.placed || false,
@@ -199,6 +242,24 @@ router.post("/add", async (req, res) => {
     });
 
     await student.save();
+    
+    // Send notifications to all users
+    try {
+      const allUsers = await User.find();
+      const userIds = allUsers.map(u => u._id);
+      await notificationService.createNotification({
+        userId: userIds,
+        type: "student_added",
+        title: "New Student Added",
+        message: `${student.name} has been added to the system.`,
+        relatedId: student._id,
+        relatedType: "Student",
+        sendEmail: false,
+      });
+    } catch (notifError) {
+      console.error("Failed to send notification:", notifError);
+    }
+    
     res.status(201).json(student);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -220,6 +281,7 @@ router.put("/update/:id", async (req, res) => {
       companiesAttended,
       image,
       resume,
+      interviewExperiencePdf,
       gpa,
       tenthMarks,
       twelfthMarks,
@@ -244,10 +306,11 @@ router.put("/update/:id", async (req, res) => {
       updateData.placementJourney = placementJourney;
 
     // Handle company and package based on placement status
-    if (placed) {
-      updateData.company = company || "";
+    if (placed === true) {
+      updateData.company = company ? company.trim() : "";
       updateData.package = pkg ? parseFloat(pkg) : 0;
-    } else {
+      if (isNaN(updateData.package)) updateData.package = 0;
+    } else if (placed === false) {
       updateData.company = "";
       updateData.package = 0;
     }
@@ -265,13 +328,22 @@ router.put("/update/:id", async (req, res) => {
     }
 
     // Handle image
-    if (image !== undefined && image !== null && image !== "") {
+    if (image !== undefined) {
       updateData.image = image;
     }
     // Handle resume
     if (resume !== undefined) {
       updateData.resume = resume;
     }
+    // Handle interview experience PDF
+    if (interviewExperiencePdf !== undefined) {
+      updateData.interviewExperiencePdf = interviewExperiencePdf;
+    }
+
+    // Get the student before update to check for status change
+    const studentBefore = await Student.findById(req.params.id);
+    const wasPlaced = studentBefore?.placed;
+    const isNowPlaced = updateData.placed !== undefined ? updateData.placed : studentBefore?.placed;
 
     const updatedStudent = await Student.findByIdAndUpdate(
       req.params.id,
@@ -281,6 +353,39 @@ router.put("/update/:id", async (req, res) => {
 
     if (!updatedStudent) {
       return res.status(404).json({ error: "Student not found" });
+    }
+
+    // Send notifications for status changes
+    try {
+      const allUsers = await User.find();
+      const userIds = allUsers.map(u => u._id);
+      
+      if (wasPlaced !== isNowPlaced) {
+        if (isNowPlaced) {
+          await notificationService.createNotification({
+            userId: userIds,
+            type: "student_placed",
+            title: "Student Placement",
+            message: `${updatedStudent.name} has been placed at ${updatedStudent.company} with a package of ₹${updatedStudent.package} LPA.`,
+            relatedId: updatedStudent._id,
+            relatedType: "Student",
+            sendEmail: true,
+          });
+        }
+      } else {
+        // Notify for other updates
+        await notificationService.createNotification({
+          userId: userIds,
+          type: "student_updated",
+          title: "Student Information Updated",
+          message: `${updatedStudent.name}'s profile has been updated.`,
+          relatedId: updatedStudent._id,
+          relatedType: "Student",
+          sendEmail: false,
+        });
+      }
+    } catch (notifError) {
+      console.error("Failed to send notification:", notifError);
     }
 
     res.json(updatedStudent);
@@ -327,6 +432,9 @@ router.get("/stats", async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const student = await Student.findById(req.params.id);
+    if (!student) {
+      return res.status(404).json({ error: "Student not found" });
+    }
     res.json(student);
   } catch (err) {
     res.status(500).json({ error: err.message });

@@ -1,6 +1,7 @@
 import React from 'react';
 import { AppBar, Toolbar, Typography, Button } from '@mui/material';
 import { Link, useNavigate } from 'react-router-dom';
+import NotificationCenter from './NotificationCenter';
 
 const Header = ({ user, handleLogout }) => {
   const navigate = useNavigate();
@@ -21,12 +22,14 @@ const Header = ({ user, handleLogout }) => {
         {user ? (
           <>
             <Button color="inherit" component={Link} to="/dashboard">Dashboard</Button>
+            <Button color="inherit" component={Link} to="/companies">Companies</Button>
             {user.role !== 'student' && (
               <Button color="inherit" component={Link} to="/add-student">Add Student</Button>
             )}
             <Typography variant="body1" sx={{ mx: 2 }}>
               Welcome, {user.name} ({user.role})
             </Typography>
+            <NotificationCenter />
             <Button color="inherit" onClick={onLogout}>Logout</Button>
           </>
         ) : (

@@ -14,12 +14,15 @@ import {
   Box,
   Avatar,
   Skeleton,
+  Autocomplete,
 } from "@mui/material";
 
 function EditStudent() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [formData, setFormData] =useState(null);
+  const [companies, setCompanies] = useState([]);
+  const [loadingCompanies, setLoadingCompanies] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
   const [resumeFile, setResumeFile] = useState(null);
   const [existingResume, setExistingResume] = useState(null);
@@ -30,11 +33,31 @@ function EditStudent() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchStudent = async () => {
+    fetchCompanies();
+    fetchStudent();
+  }, [id]);
+
+  const fetchCompanies = async () => {
+    setLoadingCompanies(true);
+    try {
+      const token = localStorage.getItem("authToken");
+      const res = await fetch("http://127.0.0.1:5000/api/companies/all", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      setCompanies(data);
+    } catch (err) {
+      console.error("Error fetching companies:", err);
+    } finally {
+      setLoadingCompanies(false);
+    }
+  };
+
+  const fetchStudent = async () => {
       setLoading(true);
       try {
         const token = localStorage.getItem("authToken");
-        const res = await fetch(`/api/students/${id}`, {
+        const res = await fetch(`http://127.0.0.1:5000/api/students/${id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) throw new Error("Student not found");
@@ -42,10 +65,19 @@ function EditStudent() {
         const data = await res.json();
         setFormData({
           ...data,
+          name: data.name || "",
+          branch: data.branch || "",
+          year: data.year || "",
+          gpa: data.gpa || "",
+          tenthMarks: data.tenthMarks || "",
+          twelfthMarks: data.twelfthMarks || "",
+          company: data.company || "",
+          package: data.package || 0,
           companiesAttended: (data.companiesAttended || []).join(", "),
           skills: (data.skills || []).join(", "),
           projects: (data.projects || []).join(", "),
           placementJourney: (data.placementJourney || []).join(", "),
+          interviewExperiencePdf: data.interviewExperiencePdf || null,
         });
         setImagePreview(data.image);
         setExistingResume(data.resume);
@@ -55,9 +87,7 @@ function EditStudent() {
       } finally {
         setLoading(false);
       }
-    };
-    fetchStudent();
-  }, [id]);
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -85,19 +115,27 @@ function EditStudent() {
   };
 
   const handleSubmit = async () => {
+    if (!formData) return;
     setIsSubmitting(true);
     setError("");
     try {
       const token = localStorage.getItem("authToken");
-      const updateData = {
-        ...formData,
-        companiesAttended: formData.companiesAttended.split(",").map(c => c.trim()).filter(c => c),
-        skills: formData.skills.split(",").map(s => s.trim()).filter(s => s),
-        projects: formData.projects.split(",").map(p => p.trim()).filter(p => p),
-        placementJourney: formData.placementJourney.split(",").map(p => p.trim()).filter(p => p),
+
+      // Helper to handle comma-separated strings safely
+      const safeSplit = (val) => {
+        if (typeof val !== "string") return Array.isArray(val) ? val : [];
+        return val.split(",").map(item => item.trim()).filter(item => item);
       };
 
-      const res = await fetch(`/api/students/update/${id}`, {
+      const updateData = {
+        ...formData,
+        companiesAttended: safeSplit(formData.companiesAttended),
+        skills: safeSplit(formData.skills),
+        projects: safeSplit(formData.projects),
+        placementJourney: safeSplit(formData.placementJourney),
+      };
+
+      const res = await fetch(`http://127.0.0.1:5000/api/students/update/${id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -116,7 +154,7 @@ function EditStudent() {
         const formData = new FormData();
         formData.append("resume", resumeFile);
         
-        const uploadRes = await fetch(`/api/students/upload/resume/${id}`, {
+        const uploadRes = await fetch(`http://127.0.0.1:5000/api/students/upload/resume/${id}`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -138,7 +176,7 @@ function EditStudent() {
         const formData = new FormData();
         formData.append("interviewExperiencePdf", interviewExperiencePdfFile);
         
-        const uploadIeRes = await fetch(`/api/students/upload/interview-experience/${id}`, {
+        const uploadIeRes = await fetch(`http://127.0.0.1:5000/api/students/upload/interview-experience/${id}`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -226,7 +264,29 @@ function EditStudent() {
               />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Company" name="company" value={formData.company} onChange={handleChange} disabled={!formData.placed} />
+              <Autocomplete
+                fullWidth
+                options={companies}
+                getOptionLabel={(option) => typeof option === 'string' ? option : (option.name || "")}
+                value={companies.find(c => c.name === formData.company) || (formData.company ? { name: formData.company } : null)}
+                onChange={(event, newValue) => {
+                  setFormData((prev) => ({ ...prev, company: newValue ? newValue.name : "" }));
+                }}
+                disabled={!formData.placed}
+                freeSolo={true}
+                onInputChange={(event, newInputValue) => {
+                  if (event && event.type === 'change') {
+                    setFormData((prev) => ({ ...prev, company: newInputValue }));
+                  }
+                }}
+                renderInput={(params) => (
+                  <TextField 
+                    {...params} 
+                    label="Company" 
+                    placeholder="Pick a company or type new one" 
+                  />
+                )}
+              />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField fullWidth label="Package (LPA)" name="package" type="number" value={formData.package} onChange={handleChange} disabled={!formData.placed} />

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -12,6 +12,7 @@ import {
   Alert,
   Box,
   Avatar,
+  Autocomplete,
 } from "@mui/material";
 
 function AddStudent() {
@@ -31,15 +32,41 @@ function AddStudent() {
     projects: "",
     placementJourney: "",
   });
+  const [companies, setCompanies] = useState([]);
+  const [loadingCompanies, setLoadingCompanies] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
   const [resumeFile, setResumeFile] = useState(null);
-  const [interviewExperiencePdfFile, setInterviewExperiencePdfFile] = useState(null); // New state for interview experience PDF
+  const [interviewExperiencePdfFile, setInterviewExperiencePdfFile] = useState(null); 
   const [status, setStatus] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    fetchCompanies();
+  }, []);
+
+  const fetchCompanies = async () => {
+    setLoadingCompanies(true);
+    try {
+      const token = localStorage.getItem("authToken");
+      const res = await fetch("http://127.0.0.1:5000/api/companies/all", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      setCompanies(data);
+    } catch (err) {
+      console.error("Error fetching companies:", err);
+    } finally {
+      setLoadingCompanies(false);
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setStudent((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
+  };
+
+  const handleCompanyChange = (event, newValue) => {
+    setStudent((prev) => ({ ...prev, company: newValue ? newValue.name : "" }));
   };
 
   const handleImageChange = (e) => {
@@ -206,7 +233,29 @@ function AddStudent() {
             />
           </Grid>
           <Grid item xs={12} sm={6}>
-            <TextField fullWidth label="Company" name="company" value={student.company} onChange={handleChange} disabled={!student.placed} />
+            <Autocomplete
+              fullWidth
+              options={companies}
+              getOptionLabel={(option) => typeof option === 'string' ? option : (option.name || "")}
+              value={companies.find(c => c.name === student.company) || null}
+              onChange={(event, newValue) => {
+                setStudent((prev) => ({ ...prev, company: newValue ? newValue.name : "" }));
+              }}
+              disabled={!student.placed}
+              renderInput={(params) => (
+                <TextField 
+                  {...params} 
+                  label="Company" 
+                  helperText={!student.placed ? "Enable 'Placed' to select a company" : "Pick a linked company"} 
+                />
+              )}
+              freeSolo={true} // Allow manual typing if the company is not yet added
+              onInputChange={(event, newInputValue) => {
+                if (event && event.type === 'change') {
+                  setStudent((prev) => ({ ...prev, company: newInputValue }));
+                }
+              }}
+            />
           </Grid>
           <Grid item xs={12} sm={6}>
             <TextField fullWidth label="Package (LPA)" name="package" type="number" value={student.package} onChange={handleChange} disabled={!student.placed} />

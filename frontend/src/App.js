@@ -11,6 +11,9 @@ import AddStudent from "./components/AddStudent";
 import Analytics from "./components/Analytics";
 import EditStudent from "./components/EditStudent";
 import StudentProfile from "./components/StudentProfile";
+import CompanyList from "./components/CompanyList";
+import AddCompany from "./components/AddCompany";
+import CompanyProfile from "./components/CompanyProfile";
 import Header from "./components/Header";
 
 function App() {
@@ -45,6 +48,12 @@ function App() {
             <Route path="/add-student" element={user ? <AddStudent /> : <Navigate to="/dashboard" />} />
             <Route path="/edit-student/:id" element={user ? <EditStudent /> : <Navigate to="/dashboard" />} />
             <Route path="/student/:id" element={user ? <StudentProfile /> : <Navigate to="/login" />} />
+            
+            {/* Company Routes */}
+            <Route path="/companies" element={user ? <CompanyList /> : <Navigate to="/login" />} />
+            <Route path="/add-company" element={user ? <AddCompany /> : <Navigate to="/login" />} />
+            <Route path="/edit-company/:id" element={user ? <AddCompany /> : <Navigate to="/login" />} />
+            <Route path="/company/:id" element={user ? <CompanyProfile /> : <Navigate to="/login" />} />
 
             <Route path="/" element={<Navigate to={user ? "/dashboard" : "/login"} />} />
           </Routes>

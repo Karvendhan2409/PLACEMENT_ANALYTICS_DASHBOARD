@@ -22,6 +22,10 @@ const userSchema = new mongoose.Schema(
       enum: ["student", "admin", "placement_officer"],
       default: "student",
     },
+    emailNotificationsEnabled: {
+      type: Boolean,
+      default: true,
+    },
   },
   { timestamps: true }
 );
