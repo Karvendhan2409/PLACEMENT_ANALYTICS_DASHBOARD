@@ -64,6 +64,7 @@ const StudentProfile = () => {
       }
     };
     fetchStudent();
+
   }, [id]);
 
   if (loading) {
@@ -82,9 +83,9 @@ const StudentProfile = () => {
           </Grid>
           <Divider sx={{ my: 3 }} />
           <Grid container spacing={2}>
-              {[...Array(6)].map((_,i) =>(
+            {[...Array(6)].map((_,i) =>(
                 <Grid item xs={12} md={6} key={i}>
-                    <Skeleton variant="rectangular" height={60} />
+                  <Skeleton variant="rectangular" height={60} />
                 </Grid>
               ))}
           </Grid>
@@ -102,7 +103,10 @@ const StudentProfile = () => {
         {/* Header */}
         <Grid container spacing={3} alignItems="center">
           <Grid item xs={12} md={3} sx={{ display: 'flex', justifyContent: 'center' }}>
-            <Avatar src={student.image} sx={{ width: 150, height: 150, fontSize: '4rem', borderRadius: 2 }} variant="rounded">
+            <Avatar
+              src={student.image} sx={{ width: 150, height: 150, fontSize: '4rem', borderRadius: 2 }}
+              variant="rounded"
+            >
               {student.name.charAt(0)}
             </Avatar>
           </Grid>
@@ -118,7 +122,7 @@ const StudentProfile = () => {
               color={student.placed ? "success" : "error"}
               sx={{ mt: 1 }}
             />
-             {user && (user.role === 'admin' || user.role === 'placement_officer') && (
+            {user && (user.role === 'admin' || user.role === 'placement_officer') && (
                 <Button component={RouterLink} to={`/edit-student/${student._id}`} variant="outlined" sx={{ml: 2, mt: 1}}>Edit Profile</Button>
             )}
           </Grid>
@@ -129,70 +133,70 @@ const StudentProfile = () => {
         {/* Details Grid */}
         <Grid container spacing={3}>
             <Grid item xs={12} md={6}>
-                 <Typography variant="h6" gutterBottom>Academic Details</Typography>
-                 <List dense>
-                    <DetailItem icon={<SchoolIcon />} primary="GPA / CGPA" secondary={student.gpa || 'N/A'} />
-                    <DetailItem icon={<SchoolIcon />} primary="10th Marks" secondary={student.tenthMarks ? `${student.tenthMarks}%` : 'N/A'} />
-                    <DetailItem icon={<SchoolIcon />} primary="12th Marks" secondary={student.twelfthMarks ? `${student.twelfthMarks}%` : 'N/A'} />
-                    {student.resume && (() => {
-                                        const backendBaseUrl = "http://127.0.0.1:5000"; // Assuming backend runs on 5000
-                                        const resumeUrl = `${backendBaseUrl}${student.resume}`;
-                                        return (
-                                          <ListItem>
-                                            <ListItemIcon><WorkIcon /></ListItemIcon>
-                                            <ListItemText
-                                              primary={
-                                                <Button
-                                                  variant="outlined"
-                                                  size="small"
-                                                  component="a"
-                                                  href={resumeUrl}
-                                                  target="_blank"
-                                                  rel="noopener noreferrer"
-                                                >
-                                                  View Resume
-                                                </Button>
-                                              }
-                                              secondary="Click to view student's resume"
-                                            />
-                                          </ListItem>
-                                        );
-                                      })()}
-                    {student.interviewExperiencePdf && (() => {
-                                        const backendBaseUrl = "http://127.0.0.1:5000"; // Assuming backend runs on 5000
-                                        const interviewExperienceUrl = `${backendBaseUrl}${student.interviewExperiencePdf}`;
-                                        return (
-                                          <ListItem>
-                                            <ListItemIcon><BusinessIcon /></ListItemIcon> {/* Using BusinessIcon for now, can be changed */}
-                                            <ListItemText
-                                              primary={
-                                                <Button
-                                                  variant="outlined"
-                                                  size="small"
-                                                  component="a"
-                                                  href={interviewExperienceUrl}
-                                                  target="_blank"
-                                                  rel="noopener noreferrer"
-                                                >
-                                                  View Interview Experience
-                                                </Button>
-                                              }
-                                              secondary="Click to view student's interview experience"
-                                            />
-                                          </ListItem>
-                                        );
-                                      })()}
-                 </List>
+                <Typography variant="h6" gutterBottom>Academic Details</Typography>
+                <List dense>
+                  <DetailItem icon={<SchoolIcon />} primary="GPA / CGPA" secondary={student.gpa || 'N/A'} />
+                  <DetailItem icon={<SchoolIcon />} primary="10th Marks" secondary={student.tenthMarks ? `${student.tenthMarks}%` : 'N/A'} />
+                  <DetailItem icon={<SchoolIcon />} primary="12th Marks" secondary={student.twelfthMarks ? `${student.twelfthMarks}%` : 'N/A'} />
+                  {student.resume && (() => {
+                      const backendBaseUrl = "http://127.0.0.1:5000";
+                      const resumeUrl = `${backendBaseUrl}${student.resume}`;
+                      return (
+                        <ListItem>
+                          <ListItemIcon><WorkIcon /></ListItemIcon>
+                          <ListItemText
+                            primary={
+                              <Button
+                                variant="outlined"
+                                size="small"
+                                component="a"
+                                href={resumeUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                View Resume
+                              </Button>
+                            }
+                            secondary="Click to view student's resume"
+                          />
+                        </ListItem>
+                      );
+                  })()}
+                  {student.interviewExperiencePdf && (() => {
+                      const backendBaseUrl = "http://127.0.0.1:5000";
+                      const interviewExperienceUrl = `${backendBaseUrl}${student.interviewExperiencePdf}`;
+                      return (
+                        <ListItem>
+                          <ListItemIcon><BusinessIcon /></ListItemIcon>
+                          <ListItemText
+                            primary={
+                              <Button
+                                variant="outlined"
+                                size="small"
+                                component="a"
+                                href={interviewExperienceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                View Interview Experience
+                              </Button>
+                            }
+                            secondary="Click to view student's interview experience"
+                          />
+                        </ListItem>
+                      );
+                  })()}
+                </List>
             </Grid>
-             {student.placed && (
-                <Grid item xs={12} md={6}>
-                    <Typography variant="h6" gutterBottom>Placement Details</Typography>
-                    <List dense>
-                        <DetailItem icon={<BusinessIcon />} primary="Company" secondary={student.company || 'N/A'} />
-                        <DetailItem icon={<WorkIcon />} primary="Package" secondary={student.package ? `${student.package} LPA` : 'N/A'} />
-                    </List>
-                </Grid>
-             )}
+            {student.placed && (
+              <Grid item xs={12} md={6}>
+                <Typography variant="h6" gutterBottom>Placement Details</Typography>
+                <List dense>
+                  <DetailItem icon={<BusinessIcon />} primary="Company" secondary={student.company || 'N/A'} />
+                  <DetailItem icon={<WorkIcon />} primary="Package" secondary={student.package ? `${student.package} LPA` : 'N/A'} />
+                </List>
+              </Grid>
+            )}
         </Grid>
 
         {/* Skills */}
@@ -209,27 +213,27 @@ const StudentProfile = () => {
 
         {/* Projects */}
         {student.projects && student.projects.length > 0 && (
-            <Box mt={3}>
-                <Typography variant="h6" gutterBottom>Projects</Typography>
-                <List dense>
-                    {student.projects.map((project, index) => (
-                        <ListItem key={index}>
-                           <ListItemIcon><EventIcon /></ListItemIcon>
-                           <ListItemText primary={project} />
-                        </ListItem>
-                    ))}
-                </List>
-            </Box>
+          <Box mt={3}>
+            <Typography variant="h6" gutterBottom>Projects</Typography>
+            <List dense>
+              {student.projects.map((project, index) => (
+                <ListItem key={index}>
+                  <ListItemIcon><EventIcon /></ListItemIcon>
+                  <ListItemText primary={project} />
+                </ListItem>
+              ))}
+            </List>
+          </Box>
         )}
         
         {/* Companies Attended */}
         {student.companiesAttended && student.companiesAttended.length > 0 && (
-            <Box mt={3}>
-                <Typography variant="h6" gutterBottom>Companies Attended</Typography>
-                <Typography variant="body1" color="text.secondary">
-                    {student.companiesAttended.join(", ")}
-                </Typography>
-            </Box>
+          <Box mt={3}>
+            <Typography variant="h6" gutterBottom>Companies Attended</Typography>
+            <Typography variant="body1" color="text.secondary">
+              {student.companiesAttended.join(", ")}
+            </Typography>
+          </Box>
         )}
         
         {/* Placement Journey */}

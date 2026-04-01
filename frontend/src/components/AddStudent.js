@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Card,
   CardContent,
@@ -12,7 +12,6 @@ import {
   Alert,
   Box,
   Avatar,
-  Autocomplete,
 } from "@mui/material";
 
 function AddStudent() {
@@ -32,41 +31,15 @@ function AddStudent() {
     projects: "",
     placementJourney: "",
   });
-  const [companies, setCompanies] = useState([]);
-  const [loadingCompanies, setLoadingCompanies] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
   const [resumeFile, setResumeFile] = useState(null);
-  const [interviewExperiencePdfFile, setInterviewExperiencePdfFile] = useState(null); 
+  const [interviewExperiencePdfFile, setInterviewExperiencePdfFile] = useState(null);
   const [status, setStatus] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    fetchCompanies();
-  }, []);
-
-  const fetchCompanies = async () => {
-    setLoadingCompanies(true);
-    try {
-      const token = localStorage.getItem("authToken");
-      const res = await fetch("http://127.0.0.1:5000/api/companies/all", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      setCompanies(data);
-    } catch (err) {
-      console.error("Error fetching companies:", err);
-    } finally {
-      setLoadingCompanies(false);
-    }
-  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setStudent((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
-  };
-
-  const handleCompanyChange = (event, newValue) => {
-    setStudent((prev) => ({ ...prev, company: newValue ? newValue.name : "" }));
   };
 
   const handleImageChange = (e) => {
@@ -85,7 +58,7 @@ function AddStudent() {
     setResumeFile(e.target.files[0]);
   };
 
-  const handleInterviewExperiencePdfChange = (e) => { // New handler for interview experience PDF
+  const handleInterviewExperiencePdfChange = (e) => {
     setInterviewExperiencePdfFile(e.target.files[0]);
   };
 
@@ -114,17 +87,16 @@ function AddStudent() {
         const errData = await res.json();
         throw new Error(errData.message || "Failed to add student");
       }
-      const newStudent = await res.json(); // Get the newly created student data
+      const newStudent = await res.json();
 
       let successMessage = "Student added successfully!";
       let isWarning = false;
 
-      // If a resume file is selected, upload it
       if (resumeFile) {
         const formData = new FormData();
         formData.append("resume", resumeFile);
         
-        const uploadRes = await fetch(`/api/students/upload/resume/${newStudent._id}`, { // Use newStudent._id
+        const uploadRes = await fetch(`/api/students/upload/resume/${newStudent._id}`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -142,12 +114,11 @@ function AddStudent() {
         }
       }
 
-      // If an interview experience PDF is selected, upload it
       if (interviewExperiencePdfFile) {
         const formData = new FormData();
         formData.append("interviewExperiencePdf", interviewExperiencePdfFile);
-        
-        const uploadIeRes = await fetch(`/api/students/upload/interview-experience/${newStudent._id}`, { // Use newStudent._id
+
+        const uploadIeRes = await fetch(`/api/students/upload/interview-experience/${newStudent._id}`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -167,15 +138,14 @@ function AddStudent() {
 
       setStatus({ type: isWarning ? "warning" : "success", message: successMessage });
       
-      // Reset form
       setStudent({
         name: "", branch: "", company: "", package: "", year: "", placed: false,
         companiesAttended: "", image: "", gpa: "", tenthMarks: "", twelfthMarks: "",
         skills: "", projects: "", placementJourney: "",
       });
       setImagePreview(null);
-      setResumeFile(null); // Clear resume file state
-      setInterviewExperiencePdfFile(null); // Clear interview experience PDF file state
+      setResumeFile(null);
+      setInterviewExperiencePdfFile(null);
     } catch (err) {
       setStatus({ type: "error", message: err.message || "An network error occurred." });
     } finally {
@@ -195,7 +165,6 @@ function AddStudent() {
           </Alert>
         )}
         <Grid container spacing={3}>
-          {/* Personal Details */}
           <Grid item xs={12} sm={6}>
             <TextField fullWidth label="Name" name="name" value={student.name} onChange={handleChange} />
           </Grid>
@@ -206,7 +175,6 @@ function AddStudent() {
             <TextField fullWidth label="Graduation Year" name="year" type="number" value={student.year} onChange={handleChange} />
           </Grid>
 
-          {/* Academic Details */}
           <Grid item xs={12} sm={6}>
             <TextField fullWidth label="GPA/CGPA" name="gpa" type="number" value={student.gpa} onChange={handleChange} />
           </Grid>
@@ -217,7 +185,6 @@ function AddStudent() {
             <TextField fullWidth label="12th Marks (%)" name="twelfthMarks" type="number" value={student.twelfthMarks} onChange={handleChange} />
           </Grid>
           
-          {/* Skills & Projects */}
           <Grid item xs={12}>
             <TextField fullWidth label="Technical Skills (comma-separated)" name="skills" value={student.skills} onChange={handleChange} />
           </Grid>
@@ -225,7 +192,6 @@ function AddStudent() {
             <TextField fullWidth label="Projects (comma-separated)" name="projects" value={student.projects} onChange={handleChange} />
           </Grid>
 
-          {/* Placement Details */}
           <Grid item xs={12}>
             <FormControlLabel
               control={<Checkbox name="placed" checked={student.placed} onChange={handleChange} />}
@@ -233,29 +199,7 @@ function AddStudent() {
             />
           </Grid>
           <Grid item xs={12} sm={6}>
-            <Autocomplete
-              fullWidth
-              options={companies}
-              getOptionLabel={(option) => typeof option === 'string' ? option : (option.name || "")}
-              value={companies.find(c => c.name === student.company) || null}
-              onChange={(event, newValue) => {
-                setStudent((prev) => ({ ...prev, company: newValue ? newValue.name : "" }));
-              }}
-              disabled={!student.placed}
-              renderInput={(params) => (
-                <TextField 
-                  {...params} 
-                  label="Company" 
-                  helperText={!student.placed ? "Enable 'Placed' to select a company" : "Pick a linked company"} 
-                />
-              )}
-              freeSolo={true} // Allow manual typing if the company is not yet added
-              onInputChange={(event, newInputValue) => {
-                if (event && event.type === 'change') {
-                  setStudent((prev) => ({ ...prev, company: newInputValue }));
-                }
-              }}
-            />
+            <TextField fullWidth label="Company" name="company" value={student.company} onChange={handleChange} disabled={!student.placed} />
           </Grid>
           <Grid item xs={12} sm={6}>
             <TextField fullWidth label="Package (LPA)" name="package" type="number" value={student.package} onChange={handleChange} disabled={!student.placed} />
@@ -267,18 +211,16 @@ function AddStudent() {
             <TextField fullWidth multiline rows={3} label="Placement Journey (comma-separated events)" name="placementJourney" value={student.placementJourney} onChange={handleChange} />
           </Grid>
 
-          {/* Image Upload */}
           <Grid item xs={12}>
-              <Box display="flex" alignItems="center">
+            <Box display="flex" alignItems="center">
                 <Button variant="outlined" component="label">
                   Upload Photo
                   <input type="file" hidden accept="image/*" onChange={handleImageChange} />
                 </Button>
                 {imagePreview && <Avatar src={imagePreview} sx={{ ml: 2, width: 56, height: 56, borderRadius: 2 }} variant="rounded" />}
-              </Box>
+            </Box>
           </Grid>
 
-          {/* Resume Upload */}
           <Grid item xs={12}>
             <Button variant="outlined" component="label">
               Upload Resume (PDF, DOC, DOCX)
@@ -287,7 +229,6 @@ function AddStudent() {
             {resumeFile && <Typography variant="body2" sx={{ ml: 2, display: 'inline' }}>{resumeFile.name}</Typography>}
           </Grid>
 
-          {/* Interview Experience PDF Upload */}
           <Grid item xs={12}>
             <Button variant="outlined" component="label">
               Upload Interview Experience (PDF)
@@ -296,7 +237,6 @@ function AddStudent() {
             {interviewExperiencePdfFile && <Typography variant="body2" sx={{ ml: 2, display: 'inline' }}>{interviewExperiencePdfFile.name}</Typography>}
           </Grid>
 
-          {/* Submit Button */}
           <Grid item xs={12}>
             <Button
               variant="contained"
