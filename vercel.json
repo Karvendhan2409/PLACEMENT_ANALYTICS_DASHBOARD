@@ -1,0 +1,48 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "frontend/build",
+  "framework": "react",
+  "regions": ["imd1"],
+  "env": {
+    "MONGODB_URI": {
+      "description": "MongoDB connection string"
+    },
+    "JWT_SECRET": {
+      "description": "JWT secret for authentication"
+    },
+    "PORT": {
+      "value": "5000"
+    },
+    "NODE_ENV": {
+      "value": "production"
+    },
+    "EMAIL_SERVICE": {
+      "description": "Email service provider (e.g., gmail)"
+    },
+    "EMAIL_USER": {
+      "description": "Email service user"
+    },
+    "EMAIL_PASSWORD": {
+      "description": "Email service password or app password"
+    },
+    "EMAIL_FROM": {
+      "description": "Email sender address"
+    }
+  },
+  "functions": {
+    "api/**/*.js": {
+      "maxDuration": 30,
+      "memory": 1024
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:match*",
+      "destination": "/api/:match*"
+    },
+    {
+      "source": "/((?!api).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
