@@ -39,7 +39,7 @@ const CompanyList = () => {
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(
-        `http://127.0.0.1:5000/api/companies/all?search=${searchTerm}`,
+        `/api/companies/all?search=${searchTerm}`,
         {
           headers: { Authorization: `Bearer ${token}` }
         }

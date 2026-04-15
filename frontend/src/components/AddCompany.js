@@ -80,7 +80,7 @@ const AddCompany = () => {
     setLoadingStudents(true);
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch("http://127.0.0.1:5000/api/students/all", {
+      const response = await fetch("/api/students/all", {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!response.ok) throw new Error("Failed to fetch students");
@@ -96,7 +96,7 @@ const AddCompany = () => {
   const fetchCompanyData = async () => {
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`http://127.0.0.1:5000/api/companies/${id}`, {
+      const response = await fetch(`/api/companies/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!response.ok) throw new Error("Failed to fetch company data");
@@ -234,8 +234,8 @@ const AddCompany = () => {
       payload.studentIds = placedStudents.map(s => s._id);
 
       const url = isEdit 
-        ? `http://127.0.0.1:5000/api/companies/update/${id}`
-        : "http://127.0.0.1:5000/api/companies/add";
+        ? `/api/companies/update/${id}`
+        : "/api/companies/add";
       
       const method = isEdit ? "PUT" : "POST";
 

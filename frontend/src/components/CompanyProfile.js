@@ -64,7 +64,7 @@ const CompanyProfile = () => {
     try {
       const token = localStorage.getItem("authToken");
       // Add timestamp to prevent caching issues
-      const response = await fetch(`http://127.0.0.1:5000/api/companies/${id}?t=${Date.now()}`, {
+      const response = await fetch(`/api/companies/${id}?t=${Date.now()}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!response.ok) throw new Error("Failed to fetch company details");
@@ -86,7 +86,7 @@ const CompanyProfile = () => {
     setUploading(true);
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`http://127.0.0.1:5000/api/students/upload/interview-experience/${studentId}`, {
+      const response = await fetch(`/api/students/upload/interview-experience/${studentId}`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -113,7 +113,7 @@ const CompanyProfile = () => {
     if (window.confirm("Are you sure you want to delete this company?")) {
       try {
         const token = localStorage.getItem("authToken");
-        const response = await fetch(`http://127.0.0.1:5000/api/companies/delete/${id}`, {
+        const response = await fetch(`/api/companies/delete/${id}`, {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` }
         });
