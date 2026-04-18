@@ -10,8 +10,9 @@ import {
   Alert,
   Link
 } from "@mui/material";
+import { getApiUrl } from "../utils/apiConfig";
 
-function Register() {
+function Register({ setUser }) {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -43,7 +44,7 @@ function Register() {
     }
       
     try {
-      const response = await fetch("/api/auth/register", {
+      const response = await fetch(getApiUrl("/auth/register"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -56,7 +57,10 @@ function Register() {
         }),
       });
 
-      const data = await response.json();
+      const contentType = response.headers.get("content-type") || "";
+      const data = contentType.includes("application/json")
+        ? await response.json()
+        : { message: await response.text() };
 
       if (!response.ok) {
         setError(data.message || "Registration failed");
@@ -66,7 +70,10 @@ function Register() {
       localStorage.setItem("authToken", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
-      window.location.href = "/dashboard";
+      if (setUser) {
+        setUser(data.user);
+      }
+      navigate("/dashboard");
 
     } catch (err) {
       setError(err.message || "An error occurred during registration");

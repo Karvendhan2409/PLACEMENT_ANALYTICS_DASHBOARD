@@ -18,6 +18,7 @@ import Header from "./components/Header";
 
 function App() {
   const [user, setUser] = useState(null);
+  const [loadingAuth, setLoadingAuth] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("authToken");
@@ -25,6 +26,7 @@ function App() {
     if (token && userData) {
       setUser(JSON.parse(userData));
     }
+    setLoadingAuth(false);
   }, []);
 
   const handleLogout = () => {
@@ -33,6 +35,14 @@ function App() {
     setUser(null);
   };
 
+  if (loadingAuth) {
+    return (
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+      </ThemeProvider>
+    );
+  }
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
@@ -40,8 +50,8 @@ function App() {
         <Header user={user} handleLogout={handleLogout} />
         <Container maxWidth="lg" sx={{ mt: 4 }}>
           <Routes>
-            <Route path="/login" element={<Login setUser={setUser} />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="/login" element={user ? <Navigate to="/dashboard" /> : <Login setUser={setUser} />} />
+            <Route path="/register" element={user ? <Navigate to="/dashboard" /> : <Register setUser={setUser} />} />
             
             {/* Protected Routes */}
             <Route path="/dashboard" element={user ? <DashboardLayout /> : <Navigate to="/login" />} />

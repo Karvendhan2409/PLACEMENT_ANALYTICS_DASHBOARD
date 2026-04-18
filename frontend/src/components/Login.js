@@ -10,6 +10,7 @@ import {
   Alert,
   Link
 } from "@mui/material";
+import { getApiUrl } from "../utils/apiConfig";
 
 function Login({ setUser }) {
   const [formData, setFormData] = useState({
@@ -35,7 +36,7 @@ function Login({ setUser }) {
     setError("");
 
     try {
-      const response = await fetch("/api/auth/login", {
+      const response = await fetch(getApiUrl("/auth/login"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -43,7 +44,10 @@ function Login({ setUser }) {
         body: JSON.stringify(formData),
       });
 
-      const data = await response.json();
+      const contentType = response.headers.get("content-type") || "";
+      const data = contentType.includes("application/json")
+        ? await response.json()
+        : { message: await response.text() };
 
       if (!response.ok) {
         setError(data.message || "Login failed");
